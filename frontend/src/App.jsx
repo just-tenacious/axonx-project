@@ -1,37 +1,44 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { Toaster } from 'sonner';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import RootLayout from './layouts/RootLayout';
+import ProtectedRoute from './components/common/ProtectedRoute';
+import LandingPage from './pages/LandingPage';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import DashboardPage from './pages/DashboardPage';
+import { useAuthStore } from './store/useAuthStore';
 
 function App() {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
   return (
     <BrowserRouter>
-      <Toaster position="top-right" richColors />
-      <div className="min-h-screen bg-neutral-50 text-neutral-900 font-sans">
-        {/* Navbar component would be inserted here */}
-        
-        <main className="container mx-auto px-4 py-8">
-          <Routes>
-            <Route path="/" element={
-              <div className="flex flex-col items-center justify-center min-h-[80vh] text-center">
-                <h1 className="text-5xl font-extrabold tracking-tight text-neutral-900 sm:text-6xl mb-6">
-                  Welcome to <span className="text-primary-600">AxonX</span>
-                </h1>
-                <p className="text-xl text-neutral-600 mb-8 max-w-2xl">
-                  A high-end scalable platform with file uploads, real-time chat, and an industry standard UI.
-                </p>
-                <div className="flex space-x-4">
-                  <button className="px-6 py-3 bg-primary-600 text-white font-medium rounded-lg shadow hover:bg-primary-700 transition">
-                    Get Started
-                  </button>
-                  <button className="px-6 py-3 bg-white text-neutral-800 font-medium rounded-lg shadow hover:bg-neutral-50 transition border border-neutral-200">
-                    Learn More
-                  </button>
-                </div>
-              </div>
-            } />
-          </Routes>
-        </main>
-      </div>
+      <Routes>
+        <Route element={<RootLayout />}>
+          {/* Public Routes */}
+          <Route path="/" element={<LandingPage />} />
+          <Route 
+            path="/login" 
+            element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />} 
+          />
+          <Route 
+            path="/register" 
+            element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <RegisterPage />} 
+          />
+          <Route 
+            path="/forgot-password" 
+            element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <ForgotPasswordPage />} 
+          />
+
+          {/* Protected Routes */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            {/* Add more protected routes here later */}
+          </Route>
+          
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
     </BrowserRouter>
   );
 }
