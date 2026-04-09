@@ -1,0 +1,9 @@
+node_modules
+.env
+dist
+build
+.DS_Store
+uploads/*
+
+# Keep the uploads directory but ignore files inside
+!uploads/.gitkeep
