@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -7,6 +7,8 @@ import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { RotateCcw } from 'lucide-react';
+import { cn } from '../utils/cn';
 
 const forgotPasswordSchema = z.object({
   email: z.string().email('Please enter a valid email'),
@@ -26,23 +28,37 @@ const resetPasswordSchema = z.object({
 
 export default function ForgotPasswordPage() {
   const navigate = useNavigate();
-  const [step, setStep] = useState(1); // 1: Email, 2: OTP, 3: Reset Password
+  const [step, setStep] = useState(1);
   const [email, setEmail] = useState('');
   const [generatedOtp, setGeneratedOtp] = useState('');
+  const [timer, setTimer] = useState(30);
 
-  // Form for Email
+  useEffect(() => {
+    let interval;
+    if (step === 2 && timer > 0) {
+      interval = setInterval(() => setTimer(t => t - 1), 1000);
+    }
+    return () => clearInterval(interval);
+  }, [step, timer]);
+
   const formEmail = useForm({ resolver: zodResolver(forgotPasswordSchema) });
-  // Form for OTP
   const formOtp = useForm({ resolver: zodResolver(otpSchema) });
-  // Form for Reset
   const formReset = useForm({ resolver: zodResolver(resetPasswordSchema) });
 
   const onEmailSubmit = (data) => {
     setEmail(data.email);
     const mockOtp = Math.floor(100000 + Math.random() * 900000).toString();
     setGeneratedOtp(mockOtp);
-    toast.success(`OTP generated (simulated sent to email). psst.. your OTP is ${mockOtp}`, { duration: 10000 });
+    toast.success(`OTP generated. Check your email. Your simulated OTP is: ${mockOtp}`, { duration: 10000 });
+    setTimer(30);
     setStep(2);
+  };
+
+  const handleResendOTP = () => {
+    const mockOtp = Math.floor(100000 + Math.random() * 900000).toString();
+    setGeneratedOtp(mockOtp);
+    toast.success(`New OTP simulated! Your OTP is: ${mockOtp}`, { duration: 10000 });
+    setTimer(30);
   };
 
   const onOtpSubmit = (data) => {
@@ -91,10 +107,24 @@ export default function ForgotPasswordPage() {
             <form onSubmit={formOtp.handleSubmit(onOtpSubmit)} className="space-y-4">
               <div className="space-y-2">
                 <label className="text-sm font-medium">6-Digit OTP</label>
-                <Input {...formOtp.register("otp")} placeholder="XXXXXX" maxLength={6} />
+                <Input {...formOtp.register("otp")} placeholder="XXXXXX" maxLength={6} className="text-center tracking-widest text-lg" />
                 {formOtp.formState.errors.otp && <p className="text-xs text-destructive">{formOtp.formState.errors.otp.message}</p>}
               </div>
               <Button type="submit" className="w-full">Verify OTP</Button>
+
+              <div className="pt-4 flex flex-col items-center gap-2">
+                <div className="flex items-center text-sm text-muted-foreground">
+                  <span>Didn't receive the code?</span>
+                  <button 
+                    type="button"
+                    className={cn("ml-2 font-medium transition-colors outline-none", timer > 0 ? "text-muted-foreground cursor-not-allowed" : "text-primary hover:underline cursor-pointer")}
+                    disabled={timer > 0} 
+                    onClick={handleResendOTP}
+                  >
+                    {timer > 0 ? `Resend in ${timer}s` : 'Resend Code'}
+                  </button>
+                </div>
+              </div>
             </form>
           )}
 

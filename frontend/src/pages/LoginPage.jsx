@@ -10,7 +10,7 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 
 const loginSchema = z.object({
-  email: z.string().email('Please enter a valid email'),
+  identifier: z.string().min(1, 'Please enter username or email'),
   password: z.string().min(1, 'Password is required'),
 });
 
@@ -26,18 +26,41 @@ export default function LoginPage() {
 
   const onSubmit = (data) => {
     setIsLoading(true);
+
+    // Developer Static Mock Validation Check
+    const ident = data.identifier.toLowerCase();
+    const validRoles = ['patient', 'doctor', 'hospital', 'student', 'researcher', 'admin'];
+
     // Simulate API Call
     setTimeout(() => {
+
+      let assignedRole = 'patient';
+      let cleanName = ident;
+
+      if (validRoles.includes(ident)) {
+        if (data.password !== 'password123') {
+          toast.error('Invalid Credentials (use password123)');
+          setIsLoading(false);
+          return;
+        }
+        assignedRole = ident;
+        cleanName = ident.charAt(0).toUpperCase() + ident.slice(1);
+      } else {
+        // Generic mock if not hitting exact shortcut
+        assignedRole = 'patient';
+      }
+
       login({
         id: 'sim_123',
-        name: 'Mock User',
-        email: data.email,
-        role: 'patient',
+        name: cleanName + ' User',
+        email: ident.includes('@') ? ident : `${ident}@axonx.com`,
+        role: assignedRole,
         isVerified: true
       });
-      toast.success('Successfully logged in (Simulation)');
+
+      toast.success(`Successfully logged in as ${assignedRole}`);
       navigate('/dashboard');
-    }, 1000);
+    }, 800);
   };
 
   return (
@@ -45,20 +68,21 @@ export default function LoginPage() {
       <Card className="w-full max-w-md animate-in fade-in zoom-in-95 duration-300">
         <CardHeader className="space-y-2 text-center">
           <CardTitle className="text-2xl font-bold tracking-tight">Welcome back</CardTitle>
-          <CardDescription>Enter your email to sign in to your simulated account</CardDescription>
+          <CardDescription>Enter your credential identifier to sign in</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+
             <div className="space-y-2">
-              <label className="text-sm font-medium">Email Address</label>
+              <label className="text-sm font-medium">Username / Email</label>
               <Input
-                {...register("email")}
-                placeholder="doctor@axonx.com"
-                className={errors.email ? "border-destructive" : ""}
+                {...register("identifier")}
+                placeholder="email@example.com"
+                className={errors.identifier ? "border-destructive" : ""}
               />
-              {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
+              {errors.identifier && <p className="text-xs text-destructive">{errors.identifier.message}</p>}
             </div>
-            
+
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-medium">Password</label>
@@ -71,8 +95,8 @@ export default function LoginPage() {
                   placeholder="••••••••"
                   className={errors.password ? "border-destructive" : ""}
                 />
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground"
                 >
